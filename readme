@@ -1,0 +1,57 @@
+# 🏙 City Agent
+
+An AI assistant for Indian cities (weather + news), powered by Mistral and LangChain, with a custom HTML/CSS/JS frontend.
+
+## Architecture
+
+- Frontend: `index.html`
+- Backend server: `app.py` (Flask)
+- Agent logic and tools: `agent.py`
+
+## Setup
+
+```bash
+uv pip install -r requirements.txt
+```
+
+You can also use pip if preferred:
+
+```bash
+pip install -r requirements.txt
+```
+
+Create a `.env` file in the project root:
+
+```env
+MISTRAL_API_KEY=your_key
+OPENWEATHER_API_KEY=your_key
+TAVILY_API_KEY=your_key
+```
+
+## Run
+
+```bash
+python app.py
+```
+
+Then open:
+
+```text
+http://127.0.0.1:5000
+```
+
+## API Endpoints
+
+- `GET /` -> serves `index.html`
+- `POST /api/check_tools` -> checks if tools are needed and returns requested tool calls
+- `POST /api/chat` -> runs the agent and returns reply + tool call log
+
+## Features
+
+| Feature | Details |
+|---|---|
+| 🌦 Weather | Real-time weather via OpenWeatherMap |
+| 📰 News | Latest city news via Tavily Search |
+| 🛡 Human Approval | Optional frontend-driven per-tool approval |
+| 💬 Chat History | Maintained in browser session |
+| 🌐 Web UI | Custom site from `index.html` |

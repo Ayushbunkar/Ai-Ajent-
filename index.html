@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>City Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2022;--bg4:#252729;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#e8e9ea;--text2:#9a9da4;--text3:#5f636b;
+  --accent:#4f8ef7;--accent2:#3d7de8;
+  --green:#3ecf8e;--amber:#f5a623;--red:#f06c6c;--purple:#9b7af5;
+  --radius:14px;--radius-sm:8px;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+.layout{display:grid;grid-template-columns:270px 1fr;height:100vh;overflow:hidden;}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+.sidebar-header{padding:22px 18px 18px;border-bottom:1px solid var(--border);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-icon svg{width:17px;height:17px;fill:white;}
+.logo-title{font-size:15px;font-weight:600;letter-spacing:-0.3px;}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.sb-section{padding:14px 18px 6px;}
+.sb-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;}
+.city-chip{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:background 0.15s;font-size:13px;color:var(--text2);margin-bottom:2px;}
+.city-chip:hover{background:var(--bg3);color:var(--text);}
+.city-chip .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.qa-btn{display:block;width:100%;text-align:left;background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);padding:8px 11px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;margin-bottom:5px;line-height:1.4;}
+.qa-btn:hover{background:var(--bg3);border-color:var(--border2);color:var(--text);}
+.sb-footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);}
+.tool-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.tool-row span{font-size:12px;color:var(--text3);}
+.badge{padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;}
+.badge-green{background:rgba(62,207,142,0.12);color:var(--green);}
+.badge-amber{background:rgba(245,166,35,0.12);color:var(--amber);}
+.toggle-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.toggle-row span{font-size:12px;color:var(--text2);}
+.toggle{position:relative;width:34px;height:19px;background:var(--bg4);border-radius:20px;cursor:pointer;transition:background 0.2s;border:1px solid var(--border2);flex-shrink:0;}
+.toggle.on{background:var(--accent);border-color:var(--accent);}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;background:white;border-radius:50%;transition:transform 0.2s;}
+.toggle.on::after{transform:translateX(15px);}
+.main{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 22px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:500;}
+.topbar-sub{font-size:11px;color:var(--text3);margin-top:1px;}
+.clear-btn{padding:6px 13px;background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:var(--radius-sm);font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;}
+.clear-btn:hover{background:var(--bg3);color:var(--text);}
+.messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:18px;}
+.messages::-webkit-scrollbar{width:4px;}
+.messages::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px;}
+.msg{display:flex;gap:11px;max-width:760px;animation:fs 0.2s ease;}
+@keyframes fs{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{margin-left:auto;flex-direction:row-reverse;}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;margin-top:2px;}
+.avatar.bot{background:var(--accent);color:white;}
+.avatar.user{background:var(--bg4);color:var(--text2);}
+.msg-body{display:flex;flex-direction:column;gap:5px;max-width:calc(100% - 42px);}
+.bubble{padding:10px 14px;border-radius:var(--radius);font-size:13.5px;line-height:1.65;}
+.msg.bot .bubble{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:4px var(--radius) var(--radius) var(--radius);}
+.msg.user .bubble{background:var(--accent);color:white;border-radius:var(--radius) 4px var(--radius) var(--radius);}
+.tool-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;font-size:12px;margin-bottom:6px;}
+.tc-head{display:flex;align-items:center;gap:7px;padding:7px 11px;background:var(--bg4);border-bottom:1px solid var(--border);}
+.tc-icon{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
+.tc-icon.w{background:rgba(79,142,247,0.15);color:var(--accent);}
+.tc-icon.n{background:rgba(155,122,245,0.15);color:var(--purple);}
+.tc-name{font-family:'DM Mono',monospace;font-size:11.5px;font-weight:500;color:var(--text);}
+.tc-badge{margin-left:auto;}
+.typing-dots{display:flex;gap:4px;padding:3px 0;}
+.typing-dots span{width:5px;height:5px;background:var(--text3);border-radius:50%;animation:bounce 1.2s infinite;}
+.typing-dots span:nth-child(2){animation-delay:0.2s;}
+.typing-dots span:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.welcome{text-align:center;margin:auto;padding:36px 20px;}
+.wi{width:52px;height:52px;background:rgba(79,142,247,0.1);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.wi svg{width:24px;height:24px;fill:var(--accent);}
+.welcome h2{font-size:20px;font-weight:600;margin-bottom:7px;}
+.welcome p{font-size:13px;color:var(--text3);max-width:320px;margin:0 auto 20px;line-height:1.6;}
+.wchips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;}
+.wchip{padding:7px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;font-size:12.5px;color:var(--text2);cursor:pointer;transition:all 0.15s;}
+.wchip:hover{background:var(--bg3);border-color:var(--border2);color:var(--text);}
+.inputbar{padding:14px 22px 18px;border-top:1px solid var(--border);flex-shrink:0;}
+.input-wrap{display:flex;align-items:flex-end;gap:9px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 12px;transition:border-color 0.15s;}
+.input-wrap:focus-within{border-color:var(--accent);}
+#user-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13.5px;font-family:'DM Sans',sans-serif;resize:none;line-height:1.5;max-height:110px;min-height:21px;}
+#user-input::placeholder{color:var(--text3);}
+.send-btn{width:32px;height:32px;border-radius:var(--radius-sm);background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;}
+.send-btn:hover{background:var(--accent2);}
+.send-btn:disabled{opacity:0.4;cursor:default;}
+.send-btn svg{width:15px;height:15px;fill:white;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;z-index:100;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:22px;width:400px;max-width:90vw;}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:3px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+.at-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:7px;}
+.at-left{display:flex;align-items:center;gap:9px;}
+.at-name{font-weight:500;font-size:12.5px;font-family:'DM Mono',monospace;}
+.at-args{font-size:11px;color:var(--text3);margin-top:1px;}
+.chk{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--border2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;background:transparent;flex-shrink:0;}
+.chk.on{background:var(--green);border-color:var(--green);}
+.chk.on::after{content:'✓';font-size:10px;color:white;font-weight:700;}
+.modal-btns{display:flex;gap:7px;justify-content:flex-end;margin-top:16px;}
+.btn{padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:all 0.15s;border:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.btn-ghost:hover{background:var(--bg3);color:var(--text);}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:var(--accent2);}
+@media(max-width:600px){.layout{grid-template-columns:1fr;}.sidebar{display:none;}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+        <div><div class="logo-title">City Agent</div><div class="logo-sub">Powered by Mistral AI</div></div>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-label">Popular Cities</div>
+      <div class="city-chip" onclick="askCity('Mumbai')"><div class="dot" style="background:#4f8ef7"></div>Mumbai</div>
+      <div class="city-chip" onclick="askCity('Delhi')"><div class="dot" style="background:#3ecf8e"></div>Delhi</div>
+      <div class="city-chip" onclick="askCity('Bangalore')"><div class="dot" style="background:#f5a623"></div>Bangalore</div>
+      <div class="city-chip" onclick="askCity('Chennai')"><div class="dot" style="background:#9b7af5"></div>Chennai</div>
+      <div class="city-chip" onclick="askCity('Hyderabad')"><div class="dot" style="background:#f06c6c"></div>Hyderabad</div>
+      <div class="city-chip" onclick="askCity('Kolkata')"><div class="dot" style="background:#3ecf8e"></div>Kolkata</div>
+      <div class="city-chip" onclick="askCity('Bhopal')"><div class="dot" style="background:#4f8ef7"></div>Bhopal</div>
+      <div class="city-chip" onclick="askCity('Pune')"><div class="dot" style="background:#f5a623"></div>Pune</div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-label">Quick Ask</div>
+      <button class="qa-btn" onclick="sendQuick('What is the weather in Mumbai right now?')">Weather in Mumbai</button>
+      <button class="qa-btn" onclick="sendQuick('Show me the latest news from Delhi')">Latest news from Delhi</button>
+      <button class="qa-btn" onclick="sendQuick('Weather and news for Bhopal today')">Full report: Bhopal</button>
+      <button class="qa-btn" onclick="sendQuick('Compare weather in Bangalore and Chennai')">Compare two cities</button>
+    </div>
+    <div class="sb-footer">
+      <div class="tool-row"><span>Weather Tool</span><span class="badge badge-green">Active</span></div>
+      <div class="tool-row"><span>News Tool (Tavily)</span><span class="badge badge-green">Active</span></div>
+      <div class="toggle-row">
+        <span>Human Approval</span>
+        <div class="toggle" id="appr-toggle" onclick="toggleApproval()"></div>
+        <span id="appr-label" style="color:var(--text3);">Off</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div><div class="topbar-title">City Assistant</div><div class="topbar-sub">Live weather & news for Indian cities</div></div>
+      <button class="clear-btn" onclick="clearChat()">Clear chat</button>
+    </div>
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="wi"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+        <h2>Ask about any city</h2>
+        <p>Get live weather and latest news for any city in India. Powered by OpenWeather &amp; Tavily.</p>
+        <div class="wchips">
+          <div class="wchip" onclick="sendQuick('Weather in Mumbai')">Weather in Mumbai</div>
+          <div class="wchip" onclick="sendQuick('Latest news from Delhi')">Delhi news</div>
+          <div class="wchip" onclick="sendQuick('What is it like in Bangalore today?')">Bangalore today</div>
+          <div class="wchip" onclick="sendQuick('Weather and news for Hyderabad')">Hyderabad report</div>
+        </div>
+      </div>
+    </div>
+    <div class="inputbar">
+      <div class="input-wrap">
+        <textarea id="user-input" rows="1" placeholder="Ask about weather or news in any Indian city…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-title">Tool Permission Request</div>
+    <div class="modal-sub">The agent wants to use these tools. Select which ones to allow:</div>
+    <div id="at-list"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="denyAll()">Deny all</button>
+      <button class="btn btn-primary" onclick="approveSelected()">Allow selected</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let history=[], approvalMode=false, pendingMsg=null, pendingTools=[], checkedTools=new Set();
+
+function toggleApproval(){
+  approvalMode=!approvalMode;
+  document.getElementById('appr-toggle').classList.toggle('on',approvalMode);
+  document.getElementById('appr-label').textContent=approvalMode?'On':'Off';
+}
+
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,110)+'px';}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+
+function askCity(city){document.getElementById('user-input').value=`Weather and latest news for ${city}`;sendMessage();}
+function sendQuick(msg){document.getElementById('user-input').value=msg;sendMessage();}
+
+function clearChat(){
+  history=[];
+  const m=document.getElementById('messages');
+  m.innerHTML='';
+  const w=document.createElement('div');
+  w.className='welcome';w.id='welcome';
+  w.innerHTML='<div class="wi"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div><h2>Ask about any city</h2><p>Get live weather and latest news for any city in India.</p>';
+  m.appendChild(w);
+}
+
+async function sendMessage(){
+  const inp=document.getElementById('user-input');
+  const msg=inp.value.trim();
+  if(!msg) return;
+  document.getElementById('welcome')?.remove();
+  addUserMsg(msg);
+  inp.value='';inp.style.height='auto';
+  setSending(true);
+  if(approvalMode){pendingMsg=msg;await checkTools(msg);}
+  else{await callAgent(msg,[]);}
+}
+
+async function checkTools(msg){
+  try{
+    const r=await fetch('/api/check_tools',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history})});
+    const d=await r.json();
+    if(d.needs_approval){pendingTools=d.tools;showModal(d.tools);setSending(false);}
+    else{setSending(false);addBotMsg(d.reply,[]);pushHistory(msg,d.reply);}
+  }catch(e){setSending(false);addBotMsg('Connection error. Make sure the Flask server is running:\n\npython app.py',[]);}
+}
+
+function showModal(tools){
+  const list=document.getElementById('at-list');
+  list.innerHTML='';
+  checkedTools=new Set(tools.map(t=>t.name));
+  tools.forEach(t=>{
+    const args=Object.entries(t.args||{}).map(([k,v])=>`${k}: ${v}`).join(', ');
+    const ic=t.name.includes('weather')?'w':'n';
+    const ig=t.name.includes('weather')?'☀':'N';
+    const el=document.createElement('div');
+    el.className='at-item';
+    el.innerHTML=`<div class="at-left"><div class="tc-icon ${ic}">${ig}</div><div><div class="at-name">${t.name}</div><div class="at-args">${args}</div></div></div><div class="chk on" id="chk-${t.name}" onclick="toggleChk('${t.name}')"></div>`;
+    list.appendChild(el);
+  });
+  document.getElementById('modal-bg').classList.add('show');
+}
+
+function toggleChk(name){
+  const el=document.getElementById('chk-'+name);
+  if(checkedTools.has(name)){checkedTools.delete(name);el.classList.remove('on');}
+  else{checkedTools.add(name);el.classList.add('on');}
+}
+
+function denyAll(){document.getElementById('modal-bg').classList.remove('show');callAgent(pendingMsg,[]);}
+function approveSelected(){document.getElementById('modal-bg').classList.remove('show');setSending(true);callAgent(pendingMsg,[...checkedTools]);}
+
+async function callAgent(msg,approved){
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history,approved_tools:approved})});
+    const d=await r.json();
+    if(d.error){addBotMsg('Error: '+d.error,[]);}
+    else{addBotMsg(d.reply,d.tool_calls||[]);pushHistory(msg,d.reply);}
+  }catch(e){addBotMsg('Connection error. Start the server with: python app.py',[]);}
+  setSending(false);
+}
+
+function pushHistory(u,a){history.push({role:'user',content:u});history.push({role:'assistant',content:a});}
+
+function setSending(s){
+  document.getElementById('send-btn').disabled=s;
+  if(s) addTyping(); else removeTyping();
+}
+
+function addTyping(){
+  const m=document.getElementById('messages');
+  const el=document.createElement('div');
+  el.className='msg bot';el.id='typing';
+  el.innerHTML='<div class="avatar bot">AI</div><div class="msg-body"><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>';
+  m.appendChild(el);m.scrollTop=m.scrollHeight;
+}
+
+function removeTyping(){document.getElementById('typing')?.remove();}
+
+function addUserMsg(text){
+  const m=document.getElementById('messages');
+  const el=document.createElement('div');
+  el.className='msg user';
+  el.innerHTML=`<div class="avatar user">You</div><div class="msg-body"><div class="bubble">${esc(text)}</div></div>`;
+  m.appendChild(el);m.scrollTop=m.scrollHeight;
+}
+
+function addBotMsg(text,toolCalls){
+  removeTyping();
+  const m=document.getElementById('messages');
+  const el=document.createElement('div');
+  el.className='msg bot';
+  let tc='';
+  (toolCalls||[]).forEach(t=>{
+    const ic=t.name.includes('weather')?'w':'n';
+    const ig=t.name.includes('weather')?'☀':'N';
+    const sc=t.approved?'badge-green':'badge-amber';
+    const st=t.approved?'Executed':'Denied';
+    const args=Object.entries(t.args||{}).map(([k,v])=>`${k}: ${v}`).join(', ');
+    tc+=`<div class="tool-card"><div class="tc-head"><div class="tc-icon ${ic}">${ig}</div><span class="tc-name">${t.name}(${args})</span><span class="badge ${sc} tc-badge">${st}</span></div></div>`;
+  });
+  el.innerHTML=`<div class="avatar bot">AI</div><div class="msg-body">${tc}<div class="bubble">${fmt(text||'...')}</div></div>`;
+  m.appendChild(el);m.scrollTop=m.scrollHeight;
+}
+
+function fmt(t){return esc(t).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br/>');}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
